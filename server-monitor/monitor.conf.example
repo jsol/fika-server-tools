@@ -1,0 +1,12 @@
+# server-monitor settings (see /usr/lib/fika-server-tools/server_monitor.py).
+ntfy_socket = /run/ntfy/ntfy.sock
+topic = server
+# Errors in the journal: at most one message per unit per this many minutes.
+error_repeat_minutes = 60
+# A unit that keeps failing: a reminder (with a count) at most this often.
+failure_repeat_minutes = 360
+# Collect a unit's errors this long, then send them as one message.
+batch_seconds = 30
+# Lines in the daily summary.
+digest_top = 25
+max_lines = 8

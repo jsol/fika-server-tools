@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily journal summary to ntfy
+
+[Timer]
+OnCalendar=*-*-* 07:30
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

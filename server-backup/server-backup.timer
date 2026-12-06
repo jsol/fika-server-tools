@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly backup to AWS (server-backup)
+Documentation=https://github.com/jsol/fika-server-tools
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,19 @@
+# Journal noise. Per line:
+#   ignore UNIT-GLOB 'REGEX'            never alert, not in the summary
+#   count "LABEL" UNIT-GLOB 'REGEX'     never alert, one count in the summary
+# The first matching rule wins. Use single quotes around regexes.
+# Check with: server-monitor check-rules
+
+# The internet knocking on SSH (port 22 is open to the world).
+count "SSH: failed login attempts" ssh.service '\[preauth\]|kex_exchange_identification|Connection (closed|reset) by'
+count "SSH: invalid users" ssh.service '^Invalid user '
+
+# The firewall logging blocked packets.
+count "firewall: blocked packets" kernel '^\[UFW (BLOCK|AUDIT)\]'
+
+# Failed units are reported by OnFailure= (notify-failure@.service); systemd's
+# own lines about them would only repeat that.
+ignore init.scope '(: Failed with result |^Failed to start |: Main process exited|: Scheduled restart job|: Start request repeated too quickly)'
+
+# Ubuntu's generated units for old init scripts.
+ignore systemd-sysv-generator '.'

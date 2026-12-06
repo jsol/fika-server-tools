@@ -1,0 +1,34 @@
+# Started by OnFailure= of every service (service.d/50-notify-failure.conf),
+# with the failed unit's name (%i) as the instance.
+[Unit]
+Description=Report that %i failed
+After=ntfy.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/fika-server-tools/server_monitor.py failed %i.service
+DynamicUser=yes
+User=server-monitor
+SupplementaryGroups=systemd-journal _ntfy
+StateDirectory=server-monitor
+StateDirectoryMode=0700
+LoadCredential=ntfy_token:/etc/server-monitor/ntfy-token
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077

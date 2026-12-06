@@ -1,0 +1,51 @@
+# Back up the configured data to AWS (see /usr/lib/fika-server-tools/server_backup.py).
+# The snapshot step needs root (other services' data, stopping units): "+"
+# runs it with full privileges. The upload runs as a dynamic user with only
+# the credentials and the network.
+[Unit]
+Description=Back up the server's data to AWS (server-backup)
+Documentation=https://github.com/jsol/fika-server-tools
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/server-backup/backup.conf
+
+[Service]
+Type=oneshot
+ExecStartPre=+/usr/bin/python3 /usr/lib/fika-server-tools/server_backup.py snapshot
+ExecStart=/usr/bin/python3 /usr/lib/fika-server-tools/server_backup.py upload
+DynamicUser=yes
+CacheDirectory=server-backup
+CacheDirectoryMode=0700
+RuntimeDirectory=server-backup
+RuntimeDirectoryMode=0700
+# Every file in the directory becomes the credential "backup_FILE".
+LoadCredential=backup:/etc/server-backup/credentials
+# The first run uploads everything.
+TimeoutStartSec=12h
+Nice=10
+IOSchedulingClass=idle
+
+# Out to AWS and the S3 endpoint; rclone needs no more than that.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SocketBindDeny=any
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077

@@ -1,0 +1,22 @@
+# Builds, lints and releases the .deb on version tags, and publishes it to the
+# apt repository. The steps live in https://github.com/jsol/deb-tools.
+name: deb
+
+on:
+  push:
+    tags: ["[0-9]*", "v[0-9]*"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+
+  deb:
+    needs: test
+    uses: jsol/deb-tools/.github/workflows/deb.yml@v1
+    secrets: inherit
+    permissions:
+      contents: write
