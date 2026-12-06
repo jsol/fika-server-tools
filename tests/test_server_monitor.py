@@ -5,7 +5,9 @@
 A fake ntfy listens on a Unix socket and records messages; fake journalctl
 and systemctl print prepared output. The real rules.conf is used.
 """
+import contextlib
 import http.server
+import io
 import importlib.machinery
 import importlib.util
 import json
@@ -17,6 +19,7 @@ import textwrap
 import threading
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "server-monitor")
@@ -191,7 +194,21 @@ class MonitorTest(unittest.TestCase):
         with open(self.journal_args) as f:
             args = f.read()
         self.assertIn("--priority=err", args)
-        self.assertIn("--since=now", args)  # first start: no backlog
+        self.assertIn("--lines=0", args)  # first start: no backlog
+        self.assertNotIn("--since", args)  # journalctl refuses it with --cursor-file
+
+    def test_a_failing_journalctl_is_reported(self):
+        # Like systemd 259's journalctl refusing --since with --cursor-file.
+        self.write_bin("journalctl", """\
+            #!/bin/sh
+            echo "Please specify only one of --since=, --cursor=, --cursor-file=" >&2
+            exit 1
+            """)
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, JOURNAL_STREAM="8:1"), contextlib.redirect_stderr(err):
+            self.assertEqual(sm.cmd_watch(self.conf, self.rules), 1)
+        self.assertIn("<3>journalctl --follow", err.getvalue())
+        self.assertIn("exited with 1", err.getvalue())
 
     def test_watch_and_failed_share_the_limit(self):
         sm.cmd_failed(self.conf, "rootsy-archive.service")

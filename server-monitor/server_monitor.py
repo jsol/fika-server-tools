@@ -45,8 +45,10 @@ DEFAULTS = {
 }
 
 
-def log(msg):
-    print(msg, file=sys.stderr, flush=True)
+def log(msg, priority=None):
+    """To stderr; under systemd, a priority (3 = error) becomes the journal's."""
+    prefix = f"<{priority}>" if priority is not None and "JOURNAL_STREAM" in os.environ else ""
+    print(prefix + msg, file=sys.stderr, flush=True)
 
 
 # --- configuration -------------------------------------------------------------
@@ -296,7 +298,9 @@ def cmd_watch(conf, rules):
     cursor = os.path.join(state, "cursor")
     args = [JOURNALCTL, "--follow", "--output=json", "--priority=err", "--cursor-file=" + cursor]
     if not os.path.exists(cursor):
-        args.append("--since=now")  # first start: only what comes from now on
+        # First start: only what comes from now on. (Not --since=now:
+        # journalctl refuses it together with --cursor-file.)
+        args.append("--lines=0")
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, text=True, bufsize=1)
     batch_seconds = int(conf["batch_seconds"])
     pending = {}  # unit -> (first seen, entries)
@@ -327,7 +331,10 @@ def cmd_watch(conf, rules):
         for unit in [u for u, (t, _) in pending.items() if eof or now - t >= batch_seconds]:
             flush_unit(conf, unit, pending.pop(unit)[1])
     proc.stdout.close()
-    return proc.wait()
+    code = proc.wait()
+    if code != 0:
+        log(f"journalctl {' '.join(args[1:])} exited with {code}", 3)
+    return code
 
 
 def cmd_digest(conf, rules, since="-24h"):
