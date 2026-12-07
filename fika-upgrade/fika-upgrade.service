@@ -1,0 +1,17 @@
+# Refresh only apt.fika.dev and upgrade the packages that come from it
+# (see /usr/lib/fika-server-tools/fika_upgrade.py). Started by
+# fika-upgrade.timer.
+[Unit]
+Description=Upgrade packages from apt.fika.dev (fika-upgrade)
+Documentation=https://github.com/jsol/fika-server-tools
+Wants=network-online.target
+After=network-online.target apt-daily.service apt-daily-upgrade.service
+ConditionPathExists=/etc/apt/sources.list.d/fika.sources
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/fika-server-tools/fika_upgrade.py
+# It installs packages, so it runs as root; keep the rest away from it.
+ProtectHome=yes
+PrivateTmp=yes
+TimeoutStartSec=30min
