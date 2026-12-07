@@ -1,0 +1,13 @@
+# Every 30 minutes for our own repository (one small index file), while the
+# distribution's mirrors keep their own schedule (apt-daily.timer).
+[Unit]
+Description=Upgrade packages from apt.fika.dev every 30 minutes
+Documentation=https://github.com/jsol/fika-server-tools
+
+[Timer]
+OnCalendar=*:0/30
+RandomizedDelaySec=2min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
